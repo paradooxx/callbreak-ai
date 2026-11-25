@@ -1,0 +1,18 @@
+Playing Card Sprites Credits
+============================
+
+Card Face Sprites (`assets/cards/<suit>_<rank>.png`):
+- Original Vector Artwork: Byron Knoll ("Vector Playing Cards", https://code.google.com/archive/p/vector-playing-cards/)
+  License: Public Domain (CC0 / unconditional use)
+- Pre-rendered PNG Exports: Howard Yeh (`hayeah/playing-cards-assets`, https://github.com/hayeah/playing-cards-assets)
+  License: MIT License (and original artwork in the Public Domain)
+
+Files:
+- `clubs_2.png` .. `clubs_A.png`
+- `diamonds_2.png` .. `diamonds_A.png`
+- `hearts_2.png` .. `hearts_A.png`
+- `spades_2.png` .. `spades_A.png`
+
+Card Back Sprite (`assets/cards/card_back.png`):
+- Artwork: jeffshee ("Colorful Poker Card Back", https://opengameart.org/content/colorful-poker-card-back)
+  License: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
