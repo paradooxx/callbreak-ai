@@ -61,6 +61,22 @@ if(UNIX)
 endif()
 
 # ---------------------------------------------------------------------------
+# 3b. Vectorized C99 Environment Shared Library (for GPU PPO Training)
+# ---------------------------------------------------------------------------
+add_library(callbreak_env SHARED
+    src/core/callbreak.c
+    src/agents/random_bot.c
+    src/train/encoder.c
+    src/train/vec_env.c
+)
+target_include_directories(callbreak_env PRIVATE src)
+target_compile_options(callbreak_env PRIVATE ${CB_WARN_FLAGS})
+set_target_properties(callbreak_env PROPERTIES PREFIX "")
+if(UNIX)
+    target_link_libraries(callbreak_env PRIVATE Threads::Threads)
+endif()
+
+# ---------------------------------------------------------------------------
 # 4. Graphical Game Target (links against raylib)
 # ---------------------------------------------------------------------------
 find_package(raylib 5.0 QUIET)
