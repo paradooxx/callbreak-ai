@@ -435,6 +435,87 @@ bool nn_load(const char *path, PolicyValueNet *net) {
     return ok;
 }
 
+#define NN_ADAM_MAGIC 0x43424144U /* "CBAD" */
+
+static bool write_layer_adam(FILE *f, const LinearLayer *layer) {
+    int32_t dims[2] = {(int32_t)layer->in_dim, (int32_t)layer->out_dim};
+    if (fwrite(dims, sizeof(int32_t), 2, f) != 2) {
+        return false;
+    }
+    size_t w_count = (size_t)layer->out_dim * (size_t)layer->in_dim;
+    size_t b_count = (size_t)layer->out_dim;
+    return (fwrite(layer->mW, sizeof(float), w_count, f) == w_count) &&
+           (fwrite(layer->vW, sizeof(float), w_count, f) == w_count) &&
+           (fwrite(layer->mb, sizeof(float), b_count, f) == b_count) &&
+           (fwrite(layer->vb, sizeof(float), b_count, f) == b_count);
+}
+
+static bool read_layer_adam(FILE *f, LinearLayer *layer) {
+    int32_t dims[2] = {0, 0};
+    if (fread(dims, sizeof(int32_t), 2, f) != 2) {
+        return false;
+    }
+    if (dims[0] != layer->in_dim || dims[1] != layer->out_dim) {
+        return false;
+    }
+    size_t w_count = (size_t)layer->out_dim * (size_t)layer->in_dim;
+    size_t b_count = (size_t)layer->out_dim;
+    return (fread(layer->mW, sizeof(float), w_count, f) == w_count) &&
+           (fread(layer->vW, sizeof(float), w_count, f) == w_count) &&
+           (fread(layer->mb, sizeof(float), b_count, f) == b_count) &&
+           (fread(layer->vb, sizeof(float), b_count, f) == b_count);
+}
+
+bool nn_save_adam(const char *path, const PolicyValueNet *net) {
+    if (path == NULL || net == NULL) {
+        return false;
+    }
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) {
+        return false;
+    }
+
+    uint32_t magic = NN_ADAM_MAGIC;
+    int32_t header[3] = {NN_FILE_VERSION, 4, (int32_t)net->adam_step_count};
+    bool ok = (fwrite(&magic, sizeof(uint32_t), 1, f) == 1) &&
+              (fwrite(header, sizeof(int32_t), 3, f) == 3) &&
+              write_layer_adam(f, &net->fc1) &&
+              write_layer_adam(f, &net->fc2) &&
+              write_layer_adam(f, &net->actor) &&
+              write_layer_adam(f, &net->critic);
+
+    fclose(f);
+    return ok;
+}
+
+bool nn_load_adam(const char *path, PolicyValueNet *net) {
+    if (path == NULL || net == NULL || net->fc1.W == NULL) {
+        return false;
+    }
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return false;
+    }
+
+    uint32_t magic = 0;
+    int32_t header[3] = {0, 0, 0};
+    bool ok = (fread(&magic, sizeof(uint32_t), 1, f) == 1) &&
+              (magic == NN_ADAM_MAGIC) &&
+              (fread(header, sizeof(int32_t), 3, f) == 3) &&
+              (header[0] == NN_FILE_VERSION) &&
+              (header[1] == 4) &&
+              read_layer_adam(f, &net->fc1) &&
+              read_layer_adam(f, &net->fc2) &&
+              read_layer_adam(f, &net->actor) &&
+              read_layer_adam(f, &net->critic);
+
+    if (ok) {
+        net->adam_step_count = header[2];
+    }
+    fclose(f);
+    return ok;
+}
+
 int nn_masked_argmax(const float *probs, const uint8_t *legal_mask, int dim) {
     int best_idx = -1;
     float best_val = -1.0f;

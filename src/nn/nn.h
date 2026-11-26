@@ -84,6 +84,10 @@ void nn_net_adam_step(PolicyValueNet *net, float lr);
 bool nn_save(const char *path, const PolicyValueNet *net);
 bool nn_load(const char *path, PolicyValueNet *net);
 
+/* Save/load Adam optimizer moments (mW, vW, mb, vb) and step count for incremental training. */
+bool nn_save_adam(const char *path, const PolicyValueNet *net);
+bool nn_load_adam(const char *path, PolicyValueNet *net);
+
 /* Helper: argmax over legal actions in probs[dim]. */
 int nn_masked_argmax(const float *probs, const uint8_t *legal_mask, int dim);
 

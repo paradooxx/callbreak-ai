@@ -287,8 +287,22 @@ static int test_save_load(void) {
     TEST_CHECK(nn_net_init(&a, UINT64_C(0xCAFE1234)));
 
     const char *tmp_path = "test_weights_tmp.bin";
+    const char *tmp_adam = "test_weights_tmp.bin.adam";
+    a.adam_step_count = 42;
+    a.fc1.mW[0] = 0.125f;
+    a.fc1.vW[0] = 0.0625f;
+    a.critic.mb[0] = -0.25f;
+    a.critic.vb[0] = 0.5f;
+
     TEST_CHECK(nn_save(tmp_path, &a));
+    TEST_CHECK(nn_save_adam(tmp_adam, &a));
     TEST_CHECK(nn_load(tmp_path, &b));
+    TEST_CHECK(nn_load_adam(tmp_adam, &b));
+    TEST_CHECK(b.adam_step_count == 42);
+    TEST_CHECK(fabsf(b.fc1.mW[0] - 0.125f) < 1e-7f);
+    TEST_CHECK(fabsf(b.fc1.vW[0] - 0.0625f) < 1e-7f);
+    TEST_CHECK(fabsf(b.critic.mb[0] - (-0.25f)) < 1e-7f);
+    TEST_CHECK(fabsf(b.critic.vb[0] - 0.5f) < 1e-7f);
 
     float obs[NN_OBS_DIM];
     for (int i = 0; i < NN_OBS_DIM; ++i) {
@@ -311,6 +325,7 @@ static int test_save_load(void) {
     }
 
     remove(tmp_path);
+    remove(tmp_adam);
     nn_net_free(&a);
     nn_net_free(&b);
     printf("   Save/load exact match verified.\n");
