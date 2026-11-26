@@ -9,8 +9,8 @@
 extern "C" {
 #endif
 
-#define NN_OBS_DIM     282
-#define NN_HIDDEN_DIM  128
+#define NN_OBS_DIM     508
+#define NN_HIDDEN_DIM  256
 #define NN_ACTION_DIM  60
 
 #define NN_FILE_MAGIC   0x43424E4EU /* "CBNN" */
@@ -61,13 +61,18 @@ void nn_linear_adam_step(LinearLayer *layer, float lr, float beta1, float beta2,
 /* PolicyValueNet lifecycle & operations */
 bool nn_net_init(PolicyValueNet *net, uint64_t seed);
 void nn_net_free(PolicyValueNet *net);
+bool nn_net_copy(PolicyValueNet *dst, const PolicyValueNet *src);
 void nn_net_zero_grad(PolicyValueNet *net);
 
 /* Masked softmax: sets illegal logits to -1e9f before expf and outputs exact 0.0f for illegal actions. */
 void nn_masked_softmax(const float *logits_in, const uint8_t *legal_mask, int dim,
                        float *masked_logits_out, float *probs_out);
 
-/* Full forward pass: computes masked action probabilities [60] and scalar state value V(s). */
+/* Thread-safe read-only forward inference (does not mutate net buffers). */
+void nn_net_infer(const PolicyValueNet *net, const float *obs, const uint8_t *legal_mask,
+                  float *probs_out, float *value_out);
+
+/* Full forward pass (caches activations for nn_net_backward). */
 void nn_net_forward(PolicyValueNet *net, const float *obs, const uint8_t *legal_mask,
                     float *probs_out, float *value_out);
 

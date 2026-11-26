@@ -313,16 +313,26 @@ static int test_save_load(void) {
     mask[0] = 0;
     mask[59] = 0;
 
-    float pa[NN_ACTION_DIM], pb[NN_ACTION_DIM];
-    float va = 0.0f, vb = 0.0f;
+    float pa[NN_ACTION_DIM], pb[NN_ACTION_DIM], pi[NN_ACTION_DIM];
+    float va = 0.0f, vb = 0.0f, vi = 0.0f;
     nn_net_forward(&a, obs, mask, pa, &va);
     nn_net_forward(&b, obs, mask, pb, &vb);
+    nn_net_infer(&b, obs, mask, pi, &vi);
 
     TEST_CHECK(pa[0] == 0.0f && pa[59] == 0.0f);
     TEST_CHECK(fabsf(va - vb) < 1e-7f);
+    TEST_CHECK(fabsf(va - vi) < 1e-7f);
     for (int i = 0; i < NN_ACTION_DIM; ++i) {
         TEST_CHECK(fabsf(pa[i] - pb[i]) < 1e-7f);
+        TEST_CHECK(fabsf(pa[i] - pi[i]) < 1e-7f);
     }
+
+    PolicyValueNet c;
+    memset(&c, 0, sizeof(c));
+    TEST_CHECK(nn_net_copy(&c, &a));
+    nn_net_infer(&c, obs, mask, pb, &vb);
+    TEST_CHECK(fabsf(va - vb) < 1e-7f);
+    nn_net_free(&c);
 
     remove(tmp_path);
     remove(tmp_adam);

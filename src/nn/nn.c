@@ -206,6 +206,35 @@ void nn_net_free(PolicyValueNet *net) {
     memset(net, 0, sizeof(*net));
 }
 
+static bool copy_layer_weights(LinearLayer *dst, const LinearLayer *src) {
+    if (dst->in_dim != src->in_dim || dst->out_dim != src->out_dim) {
+        return false;
+    }
+    size_t w_count = (size_t)src->out_dim * (size_t)src->in_dim;
+    memcpy(dst->W, src->W, w_count * sizeof(float));
+    memcpy(dst->b, src->b, (size_t)src->out_dim * sizeof(float));
+    return true;
+}
+
+bool nn_net_copy(PolicyValueNet *dst, const PolicyValueNet *src) {
+    if (dst == NULL || src == NULL || src->fc1.W == NULL) {
+        return false;
+    }
+    if (dst->fc1.W == NULL) {
+        if (!nn_net_init(dst, 1)) {
+            return false;
+        }
+    }
+    bool ok = copy_layer_weights(&dst->fc1, &src->fc1) &&
+              copy_layer_weights(&dst->fc2, &src->fc2) &&
+              copy_layer_weights(&dst->actor, &src->actor) &&
+              copy_layer_weights(&dst->critic, &src->critic);
+    if (ok) {
+        dst->adam_step_count = src->adam_step_count;
+    }
+    return ok;
+}
+
 void nn_net_zero_grad(PolicyValueNet *net) {
     nn_linear_zero_grad(&net->fc1);
     nn_linear_zero_grad(&net->fc2);
@@ -262,6 +291,37 @@ void nn_masked_softmax(const float *logits_in, const uint8_t *legal_mask, int di
         for (int i = 0; i < dim; ++i) {
             probs_out[i] *= inv_sum;
         }
+    }
+}
+
+static void linear_infer_const(const LinearLayer *layer, const float *x, float *out, bool apply_tanh) {
+    int in_dim = layer->in_dim;
+    int out_dim = layer->out_dim;
+    for (int o = 0; o < out_dim; ++o) {
+        const float *w_row = &layer->W[(size_t)o * (size_t)in_dim];
+        float z = layer->b[o];
+        for (int i = 0; i < in_dim; ++i) {
+            z += w_row[i] * x[i];
+        }
+        out[o] = apply_tanh ? tanhf(z) : z;
+    }
+}
+
+void nn_net_infer(const PolicyValueNet *net, const float *obs, const uint8_t *legal_mask,
+                  float *probs_out, float *value_out) {
+    float h1[NN_HIDDEN_DIM];
+    float h2[NN_HIDDEN_DIM];
+    float raw_logits[NN_ACTION_DIM];
+
+    linear_infer_const(&net->fc1, obs, h1, true);
+    linear_infer_const(&net->fc2, h1, h2, true);
+    linear_infer_const(&net->actor, h2, raw_logits, false);
+    nn_masked_softmax(raw_logits, legal_mask, NN_ACTION_DIM, NULL, probs_out);
+
+    float v_scalar = 0.0f;
+    linear_infer_const(&net->critic, h2, &v_scalar, false);
+    if (value_out != NULL) {
+        *value_out = v_scalar;
     }
 }
 

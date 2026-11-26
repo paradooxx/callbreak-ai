@@ -3,15 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static uint64_t cb_higher_rank_mask(int suit, int rank) {
-    if (rank >= CB_RANK_A) {
-        return 0;
-    }
-    uint64_t suit_bits = cb_suit_mask(suit);
-    uint64_t up_to_rank = ((UINT64_C(1) << (rank + 1)) - UINT64_C(1)) << (suit * CB_NUM_RANKS);
-    return suit_bits & ~up_to_rank;
-}
-
 static bool cb_card_beats(int candidate, int current_best, int lead_suit) {
     int cand_suit = cb_card_suit(candidate);
     int best_suit = cb_card_suit(current_best);
@@ -69,6 +60,7 @@ void cb_init_match(CallbreakState *state, int total_rounds, uint64_t seed) {
 void cb_start_round(CallbreakState *state) {
     for (int p = 0; p < CB_NUM_PLAYERS; ++p) {
         state->hands[p] = 0;
+        state->player_played_mask[p] = 0;
         state->void_suits[p] = 0;
         state->bids[p] = 0;
         state->tricks_won[p] = 0;
@@ -240,6 +232,7 @@ bool cb_apply_card(CallbreakState *state, int card) {
 
     state->hands[p] &= ~bit;
     state->played_mask |= bit;
+    state->player_played_mask[p] |= bit;
 
     state->trick_cards[state->trick_count] = card;
     state->trick_players[state->trick_count] = p;

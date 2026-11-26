@@ -41,7 +41,7 @@ if(UNIX AND NOT APPLE)
 endif()
 
 # ---------------------------------------------------------------------------
-# 3. Headless A2C RL Trainer (ZERO raylib dependency)
+# 3. Headless Multi-Threaded PPO RL Trainer (ZERO raylib dependency)
 # ---------------------------------------------------------------------------
 add_executable(callbreak_train
     src/core/callbreak.c
@@ -52,8 +52,12 @@ add_executable(callbreak_train
 )
 target_include_directories(callbreak_train PRIVATE src)
 target_compile_options(callbreak_train PRIVATE ${CB_WARN_FLAGS})
-if(UNIX AND NOT APPLE)
-    target_link_libraries(callbreak_train PRIVATE m)
+if(UNIX)
+    find_package(Threads REQUIRED)
+    target_link_libraries(callbreak_train PRIVATE Threads::Threads)
+    if(NOT APPLE)
+        target_link_libraries(callbreak_train PRIVATE m)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------

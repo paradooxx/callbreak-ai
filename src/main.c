@@ -59,6 +59,7 @@ int main(int argc, char **argv) {
     uint64_t seed = (uint64_t)time(NULL) ^ UINT64_C(0x517CC1B727220A95);
     const char *model_path = "models/callbreak_latest.bin";
     bool force_random = false;
+    int det_count = 16;
 
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--headless") == 0) {
@@ -75,6 +76,8 @@ int main(int argc, char **argv) {
             seed = (uint64_t)strtoull(argv[++i], NULL, 10);
         } else if (strcmp(argv[i], "--model") == 0 && i + 1 < argc) {
             model_path = argv[++i];
+        } else if (strcmp(argv[i], "--det") == 0 && i + 1 < argc) {
+            det_count = atoi(argv[++i]);
         } else if (strcmp(argv[i], "--random") == 0) {
             force_random = true;
         }
@@ -97,6 +100,7 @@ int main(int argc, char **argv) {
     static const char *bot_names[CB_NUM_PLAYERS] = {"You", "West Bot", "North Bot", "East Bot"};
     for (int p = 1; p < CB_NUM_PLAYERS; ++p) {
         if (!force_random && cb_nn_bot_init(&bots[p], bot_names[p], model_path)) {
+            cb_nn_bot_set_determinizations(&bots[p], det_count);
             is_nn_bot[p] = true;
         } else {
             cb_random_bot_init(&bots[p], bot_names[p],

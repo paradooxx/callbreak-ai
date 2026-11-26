@@ -54,6 +54,7 @@ typedef struct {
 
     uint64_t hands[CB_NUM_PLAYERS];
     uint64_t played_mask;
+    uint64_t player_played_mask[CB_NUM_PLAYERS]; /* Cards played by each seat this round */
     uint8_t void_suits[CB_NUM_PLAYERS]; /* 4-bit suit mask of revealed voids per player */
 
     int bids[CB_NUM_PLAYERS];
@@ -99,6 +100,15 @@ static inline uint64_t cb_card_bit(int card) {
 
 static inline uint64_t cb_suit_mask(int suit) {
     return UINT64_C(0x1FFF) << (suit * CB_NUM_RANKS);
+}
+
+static inline uint64_t cb_higher_rank_mask(int suit, int rank) {
+    if (rank >= CB_RANK_A) {
+        return 0;
+    }
+    uint64_t suit_bits = cb_suit_mask(suit);
+    uint64_t up_to_rank = ((UINT64_C(1) << (rank + 1)) - UINT64_C(1)) << (suit * CB_NUM_RANKS);
+    return suit_bits & ~up_to_rank;
 }
 
 static inline int cb_popcount64(uint64_t x) {
