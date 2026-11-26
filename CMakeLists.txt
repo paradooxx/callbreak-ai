@@ -9,11 +9,11 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Shared warning flags for project targets
+# Shared warning & optimization flags for project targets
 if(MSVC)
     set(CB_WARN_FLAGS /W4)
 else()
-    set(CB_WARN_FLAGS -Wall -Wextra)
+    set(CB_WARN_FLAGS -O3 -Wall -Wextra)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,36 @@ target_include_directories(callbreak_headless PRIVATE src)
 target_compile_options(callbreak_headless PRIVATE ${CB_WARN_FLAGS})
 
 # ---------------------------------------------------------------------------
-# 2. Graphical Game Target (links against raylib)
+# 2. Pure-C Neural Network Unit Tests & Gradient Check (ZERO raylib dependency)
+# ---------------------------------------------------------------------------
+add_executable(test_nn
+    src/nn/nn.c
+    tests/test_nn.c
+)
+target_include_directories(test_nn PRIVATE src)
+target_compile_options(test_nn PRIVATE ${CB_WARN_FLAGS})
+if(UNIX AND NOT APPLE)
+    target_link_libraries(test_nn PRIVATE m)
+endif()
+
+# ---------------------------------------------------------------------------
+# 3. Headless A2C RL Trainer (ZERO raylib dependency)
+# ---------------------------------------------------------------------------
+add_executable(callbreak_train
+    src/core/callbreak.c
+    src/nn/nn.c
+    src/agents/random_bot.c
+    src/train/encoder.c
+    src/train/train_main.c
+)
+target_include_directories(callbreak_train PRIVATE src)
+target_compile_options(callbreak_train PRIVATE ${CB_WARN_FLAGS})
+if(UNIX AND NOT APPLE)
+    target_link_libraries(callbreak_train PRIVATE m)
+endif()
+
+# ---------------------------------------------------------------------------
+# 4. Graphical Game Target (links against raylib)
 # ---------------------------------------------------------------------------
 find_package(raylib 5.0 QUIET)
 if(NOT raylib_FOUND)
@@ -46,7 +75,10 @@ endif()
 
 add_executable(callbreak_game
     src/core/callbreak.c
+    src/nn/nn.c
     src/agents/random_bot.c
+    src/agents/nn_bot.c
+    src/train/encoder.c
     src/ui/assets.c
     src/ui/renderer.c
     src/main.c

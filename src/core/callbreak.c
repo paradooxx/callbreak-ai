@@ -69,6 +69,7 @@ void cb_init_match(CallbreakState *state, int total_rounds, uint64_t seed) {
 void cb_start_round(CallbreakState *state) {
     for (int p = 0; p < CB_NUM_PLAYERS; ++p) {
         state->hands[p] = 0;
+        state->void_suits[p] = 0;
         state->bids[p] = 0;
         state->tricks_won[p] = 0;
         state->trick_cards[p] = -1;
@@ -230,6 +231,13 @@ bool cb_apply_card(CallbreakState *state, int card) {
     }
 
     int p = state->current_player;
+    if (state->trick_count > 0) {
+        int lead_suit = cb_card_suit(state->trick_cards[0]);
+        if (cb_card_suit(card) != lead_suit) {
+            state->void_suits[p] |= (uint8_t)(1U << lead_suit);
+        }
+    }
+
     state->hands[p] &= ~bit;
     state->played_mask |= bit;
 

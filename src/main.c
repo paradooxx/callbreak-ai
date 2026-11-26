@@ -57,6 +57,8 @@ static int run_headless_mode(int num_games) {
 
 int main(int argc, char **argv) {
     uint64_t seed = (uint64_t)time(NULL) ^ UINT64_C(0x517CC1B727220A95);
+    const char *model_path = "models/callbreak_latest.bin";
+    bool force_random = false;
 
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--headless") == 0) {
@@ -71,6 +73,10 @@ int main(int argc, char **argv) {
         }
         if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc) {
             seed = (uint64_t)strtoull(argv[++i], NULL, 10);
+        } else if (strcmp(argv[i], "--model") == 0 && i + 1 < argc) {
+            model_path = argv[++i];
+        } else if (strcmp(argv[i], "--random") == 0) {
+            force_random = true;
         }
     }
 
@@ -85,10 +91,20 @@ int main(int argc, char **argv) {
     cb_init_match(&state, CB_DEFAULT_ROUNDS, seed);
 
     CallbreakAgent bots[CB_NUM_PLAYERS];
+    bool is_nn_bot[CB_NUM_PLAYERS] = {false};
     memset(bots, 0, sizeof(bots));
-    cb_random_bot_init(&bots[1], "West Bot", seed ^ UINT64_C(0xA1B2C3D4E5F60718));
-    cb_random_bot_init(&bots[2], "North Bot", seed ^ UINT64_C(0x2B3C4D5E6F708192));
-    cb_random_bot_init(&bots[3], "East Bot", seed ^ UINT64_C(0xC3D4E5F60718293A));
+
+    static const char *bot_names[CB_NUM_PLAYERS] = {"You", "West Bot", "North Bot", "East Bot"};
+    for (int p = 1; p < CB_NUM_PLAYERS; ++p) {
+        if (!force_random && cb_nn_bot_init(&bots[p], bot_names[p], model_path)) {
+            is_nn_bot[p] = true;
+        } else {
+            cb_random_bot_init(&bots[p], bot_names[p],
+                               seed ^ (UINT64_C(0xA1B2C3D4E5F60718) * (uint64_t)p));
+        }
+    }
+    TraceLog(LOG_INFO, "CALLBREAK: Opponents using %s",
+             is_nn_bot[1] ? model_path : "RandomBot fallback");
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
@@ -99,6 +115,11 @@ int main(int argc, char **argv) {
         EndDrawing();
     }
 
+    for (int p = 1; p < CB_NUM_PLAYERS; ++p) {
+        if (is_nn_bot[p]) {
+            cb_nn_bot_free(&bots[p]);
+        }
+    }
     cb_ui_shutdown(&ui);
     CloseWindow();
     return 0;

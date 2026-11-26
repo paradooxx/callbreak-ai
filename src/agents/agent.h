@@ -24,6 +24,13 @@ struct CallbreakAgent {
 /* Initialize a random bot agent with zero heap allocations. */
 void cb_random_bot_init(CallbreakAgent *agent, const char *name, uint64_t seed);
 
+/* Initialize a trained neural-network agent from a binary weights file.
+   Returns false if the file cannot be loaded or memory allocation fails. */
+bool cb_nn_bot_init(CallbreakAgent *agent, const char *name, const char *weights_path);
+
+/* Free resources owned by a neural-network agent. */
+void cb_nn_bot_free(CallbreakAgent *agent);
+
 #ifdef __cplusplus
 }
 #endif

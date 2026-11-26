@@ -9,6 +9,7 @@ cmake_install.cmake
 CTestTestfile.cmake
 compile_commands.json
 _deps/
+models/
 
 # Compiled binaries & object files
 *.exe
@@ -36,3 +37,6 @@ _deps/
 .DS_Store
 Thumbs.db
 desktop.ini
+DOCUMENTATION.md
+game_err.txt
+game_out.txt

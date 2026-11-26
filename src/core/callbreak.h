@@ -54,6 +54,7 @@ typedef struct {
 
     uint64_t hands[CB_NUM_PLAYERS];
     uint64_t played_mask;
+    uint8_t void_suits[CB_NUM_PLAYERS]; /* 4-bit suit mask of revealed voids per player */
 
     int bids[CB_NUM_PLAYERS];
     int bids_placed;
